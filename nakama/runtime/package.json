@@ -1,0 +1,31 @@
+{
+  "name": "zombiebox-nakama-runtime",
+  "version": "1.0.0",
+  "description": "Custom TypeScript runtime for ZombieBox Nakama backend",
+  "main": "build/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf build/",
+    "rebuild": "npm run clean && npm run build",
+    "dev": "npm run watch",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write src/**/*.ts"
+  },
+  "keywords": [
+    "nakama",
+    "typescript",
+    "zombiebox",
+    "game-server"
+  ],
+  "author": "ZombieBox Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "eslint": "^8.56.0",
+    "prettier": "^3.2.4",
+    "typescript": "^5.3.3"
+  }
+}

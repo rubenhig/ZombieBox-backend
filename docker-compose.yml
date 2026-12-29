@@ -1,0 +1,57 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: zombiebox-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nakama}
+      POSTGRES_USER: ${POSTGRES_USER:-nakama}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - zombiebox-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nakama}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nakama:
+    image: heroiclabs/nakama:3.20.1
+    container_name: zombiebox-nakama
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - NAKAMA_DSN=postgres://${POSTGRES_USER:-nakama}:${POSTGRES_PASSWORD:-localdev}@postgres:5432/${POSTGRES_DB:-nakama}?sslmode=disable
+    volumes:
+      - ./nakama/runtime/build:/nakama/data/modules:ro
+      - ./nakama/config:/nakama/data/config:ro
+    ports:
+      - "7350:7350"  # HTTP API
+      - "7351:7351"  # gRPC API
+    networks:
+      - zombiebox-net
+    command: >
+      /nakama/nakama
+      --config /nakama/data/config/nakama.yml
+      --database.address postgres:5432
+      --logger.level ${LOG_LEVEL:-DEBUG}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7350/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  zombiebox-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
