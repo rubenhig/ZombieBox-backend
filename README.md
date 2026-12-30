@@ -1,128 +1,44 @@
-# ZombieBox Backend
+# ZombieBox - Backend
 
-Backend infrastructure for ZombieBox using Nakama + PostgreSQL.
-
-## Quick Start
-
-### 1. Setup
+Cuentas, amigos, salas y resultados de [ZombieBox](https://github.com/rubenhig/ZombieBox), con [Nakama](https://heroiclabs.com/docs/nakama/) y PostgreSQL.
 
 ```bash
-# Clone and enter directory
-cd ZombieBox-backend
-
-# Copy environment variables
-cp .env.example .env
-# Edit .env with your values (for now, defaults are fine)
-
-# Install runtime dependencies
-cd nakama/runtime
-npm install
-cd ../..
+scripts/setup.sh        # crea .env con secretos al azar y compila
+docker compose up -d    # http://localhost:7350; consola en http://localhost:7351 (admin y CONSOLE_PASSWORD)
+scripts/test.sh         # lo prueba todo en un backend aparte, y lo borra
 ```
 
-### 2. Build Runtime
+`.env` no se sube a git. `HTTP_KEY` y `TICKET_SECRET` son las dos claves que necesitan también los servidores de partida.
 
-```bash
-./scripts/build.sh
+## Cómo funciona
+
+```
+Juego ── cuenta, amigos, sala ──> Nakama <── "¿hay algo para mí?" cada segundo ── Servidores de partida
+  └──────────────── partida, con el pase que le ha dado la sala ───────────────────────┘
 ```
 
-### 3. Start Services
+1. Se entra con correo y contraseña. Los nombres son únicos sin distinguir mayúsculas.
+2. Alguien crea una **sala** y pasa su código de cinco letras. Quien la lleva elige modo, mapa y límites.
+3. Al empezar, la sala reserva un **servidor de partida** libre con la misma versión del juego.
+4. Cuando está listo, cada jugador recibe la dirección y un **pase firmado** con su usuario, su equipo y sus logros. El servidor comprueba la firma, así que nadie entra sin sala ni con el nombre de otro.
+5. Al acabar, el servidor envía los **resultados** y la sala vuelve a esperar con la misma gente.
 
-```bash
-docker-compose up -d
-```
+Las estadísticas y los logros solo los escribe el servidor de partida. Lo que el juego no usa de Nakama está cerrado en `src/main.ts`.
 
-### 4. Verify
+| Archivo | Qué hace |
+|---|---|
+| `src/rules.ts` | Modos, mapas y límites. Tienen que coincidir con los del juego |
+| `src/accounts.ts` | Reglas del registro |
+| `src/room.ts` | La sala: mensajes, chat, invitaciones y arranque |
+| `src/servers.ts` | Reserva de servidores de partida |
+| `src/tickets.ts` | Pases firmados |
+| `src/results.ts` | Estadísticas, logros y clasificaciones |
 
-```bash
-# Check Nakama health
-curl http://localhost:7350/
-# Should return: {"health":true}
+## Lo que falta
 
-# View logs
-docker-compose logs -f nakama
-```
+- Entrar con Google (#10): requiere credenciales de Google Cloud.
+- El correo no se verifica y no se puede recuperar la contraseña: hace falta un servicio de envío.
+- Emparejar con desconocidos (#5).
+- Para abrirlo a internet: HTTPS delante de Nakama.
 
-### 5. Test RPCs
-
-```bash
-./scripts/test-rpcs.sh
-```
-
-Expected output:
-```json
-{
-  "payload": "{\"ip\":\"127.0.0.1\",\"port\":7777,\"token\":\"...\",\"serverId\":\"stub-server-1\"}"
-}
-```
-
-## Development Workflow
-
-```bash
-# Make changes to TypeScript files in nakama/runtime/src/
-
-# Build + restart Nakama + view logs
-./scripts/dev.sh
-```
-
-## Services
-
-| Service | Port | Description |
-|---------|------|-------------|
-| Nakama HTTP | 7350 | HTTP API |
-| Nakama gRPC | 7351 | gRPC API |
-| PostgreSQL | 5432 | Database |
-
-## RPCs Implemented (Phase 1+2)
-
-| RPC | Description | Status |
-|-----|-------------|--------|
-| `getServerForMatch` | Returns server IP:Port for match | ✅ STUB (hardcoded) |
-| `getUserStats` | Returns player career stats | ✅ Working |
-
-## What's Next?
-
-This is **Phase 1+2**: Nakama running with stub RPCs.
-
-**Next steps**:
-1. Integrate Nakama SDK in Godot client
-2. Implement authentication + matchmaking in client
-3. Test E2E flow
-4. Implement orchestrator (Phase 3)
-
-See [docs/nakama-integration.md](../ZombieBox/docs/nakama-integration.md) for full architecture.
-
-## Troubleshooting
-
-### Nakama won't start
-
-```bash
-docker-compose down
-docker-compose up -d
-docker-compose logs nakama
-```
-
-### Runtime not loading
-
-```bash
-# Check if build/ exists
-ls nakama/runtime/build/
-
-# Rebuild
-./scripts/build.sh
-
-# Restart
-docker-compose restart nakama
-```
-
-### Permission denied on scripts
-
-```bash
-chmod +x scripts/*.sh
-```
-
-## Documentation
-
-- [Backend README](./docs/README.md) - Overview and quick start
-- [Nakama Runtime Guide](./docs/NAKAMA_RUNTIME.md) - Detailed implementation guide
-- [Architecture](../ZombieBox/docs/nakama-integration.md) - Full integration architecture
+**Al programar**, los objetos del estado de una sala se envuelven de nuevo en cada lectura: compara siempre por identificador, nunca con `===`.

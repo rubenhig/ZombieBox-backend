@@ -1,35 +1,4 @@
-# Environment
-.env
-
-# Node
 node_modules/
-npm-debug.log
-yarn-error.log
-
-# Build output
 build/
-dist/
-
-# Nakama data
-backend/data/
-nakama/runtime/build/
-
-# Logs
-*.log
-logs/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Docker
-docker-compose.override.yml
-
-# Postgres data
-postgres_data/
+.env
+data/

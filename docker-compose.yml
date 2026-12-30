@@ -1,57 +1,50 @@
-version: '3.9'
-
+# Los secretos salen de .env, que crea scripts/setup.sh. Sin él, no arranca.
 services:
   postgres:
-    image: postgres:15-alpine
-    container_name: zombiebox-postgres
+    image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-nakama}
-      POSTGRES_USER: ${POSTGRES_USER:-nakama}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+      POSTGRES_DB: nakama
+      POSTGRES_USER: nakama
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ejecuta scripts/setup.sh}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    networks:
-      - zombiebox-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nakama}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD-SHELL", "pg_isready -U nakama -d nakama"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
 
   nakama:
-    image: heroiclabs/nakama:3.20.1
-    container_name: zombiebox-nakama
+    image: heroiclabs/nakama:3.43.1
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
-      - NAKAMA_DSN=postgres://${POSTGRES_USER:-nakama}:${POSTGRES_PASSWORD:-localdev}@postgres:5432/${POSTGRES_DB:-nakama}?sslmode=disable
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        db="nakama:$$POSTGRES_PASSWORD@postgres:5432/nakama"
+        /nakama/nakama migrate up --database.address "$$db"
+        exec /nakama/nakama --name zombiebox --database.address "$$db" \
+          --logger.level "$${LOG_LEVEL:-INFO}" \
+          --session.token_expiry_sec 3600 --session.refresh_token_expiry_sec 5184000 \
+          --session.encryption_key "$$SESSION_KEY" --session.refresh_encryption_key "$$REFRESH_KEY" \
+          --socket.server_key "$$SERVER_KEY" --runtime.http_key "$$HTTP_KEY" \
+          --console.username admin --console.password "$$CONSOLE_PASSWORD" --console.signing_key "$$CONSOLE_KEY" \
+          --runtime.js_entrypoint index.js --runtime.env "TICKET_SECRET=$$TICKET_SECRET"
+    env_file: .env
     volumes:
-      - ./nakama/runtime/build:/nakama/data/modules:ro
-      - ./nakama/config:/nakama/data/config:ro
+      - ./build:/nakama/data/modules:ro
     ports:
-      - "7350:7350"  # HTTP API
-      - "7351:7351"  # gRPC API
-    networks:
-      - zombiebox-net
-    command: >
-      /nakama/nakama
-      --config /nakama/data/config/nakama.yml
-      --database.address postgres:5432
-      --logger.level ${LOG_LEVEL:-DEBUG}
+      - "${PORT:-7350}:7350"
+      # La consola de administración, solo desde este ordenador.
+      - "127.0.0.1:${CONSOLE_PORT:-7351}:7351"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:7350/"]
-      interval: 10s
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 3s
       timeout: 5s
-      retries: 5
+      retries: 20
     restart: unless-stopped
-
-networks:
-  zombiebox-net:
-    driver: bridge
 
 volumes:
   postgres_data:
-    driver: local
