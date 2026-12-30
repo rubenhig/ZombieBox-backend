@@ -2,10 +2,13 @@
 const { describe, test } = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const { Client } = require("@heroiclabs/nakama-js");
 
 const { PORT = "17350", HTTP_KEY, TICKET_SECRET } = process.env;
 const HOST = "127.0.0.1", run = Date.now().toString(36).slice(-6);
+/** Para lo que no se puede provocar desde fuera. Solo toca la base de datos de las pruebas. */
+const sql = (text) => execFileSync("docker", ["compose", "exec", "-T", "postgres", "psql", "-qU", "nakama", "-d", "nakama", "-c", text]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const reasonOf = async (promise) => {
   try { await promise; } catch (e) { return typeof e.json === "function" ? (await e.json()).message : e.message ?? String(e); }
@@ -65,6 +68,24 @@ test("cuentas", async () => {
   assert.match(await reasonOf(client.authenticateEmail(`b-${run}@example.com`, "contraseña1", true, `cuenta_${run}`)), /cogido/);
   assert.match(await reasonOf(client.authenticateEmail(`c-${run}@example.com`, "contraseña1", true, "a b")), /3 a 16/);
   assert.match(await reasonOf(client.authenticateDevice(`dispositivo-${run}`, true)), /No permitido/);
+});
+
+test("entrar con Google", async () => {
+  const client = new Client("zombiebox", HOST, PORT, false);
+  const vars = { verifier: "x".repeat(43), redirect: "http://127.0.0.1:5000" };
+  // Sin clave lo dice; con ella, Google rechaza un código inventado. En ningún caso se entra.
+  assert.match(await reasonOf(client.authenticateGoogle("inventado", true, "", vars)), /no está activado|no ha confirmado/);
+
+  const [p, other] = [await Player.join("google"), await Player.join("ocupado")];
+  assert.match(await reasonOf(p.rpc("account_name", { name: `Nuevo_${run}` })), /ya está elegido/);
+  sql(`UPDATE users SET google_id = 'g-${run}' WHERE id = '${p.id}'`);
+  assert.match(await reasonOf(p.rpc("account_name", { name: other.name.toUpperCase() })), /cogido/);
+  assert.match(await reasonOf(p.rpc("account_name", { name: "a b" })), /3 a 16/);
+  await p.rpc("account_name", { name: `Nuevo_${run}` });
+  assert.match(await reasonOf(p.rpc("account_name", { name: `Otro_${run}` })), /ya está elegido/);
+  // Al renovar la sesión, el nombre ya es el nuevo.
+  assert.strictEqual((await p.client.sessionRefresh(p.session)).username, `Nuevo_${run}`);
+  p.leave(); other.leave();
 });
 
 test("un jugador no puede hacerse pasar por servidor ni tocar sus estadísticas", async () => {

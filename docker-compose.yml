@@ -31,8 +31,13 @@ services:
           --session.encryption_key "$$SESSION_KEY" --session.refresh_encryption_key "$$REFRESH_KEY" \
           --socket.server_key "$$SERVER_KEY" --runtime.http_key "$$HTTP_KEY" \
           --console.username admin --console.password "$$CONSOLE_PASSWORD" --console.signing_key "$$CONSOLE_KEY" \
-          --runtime.js_entrypoint index.js --runtime.env "TICKET_SECRET=$$TICKET_SECRET"
+          --runtime.js_entrypoint index.js --runtime.env "TICKET_SECRET=$$TICKET_SECRET" \
+          --google_auth.client_ids "$$GOOGLE_CLIENT_ID" \
+          --runtime.env "GOOGLE_CLIENT_ID=$$GOOGLE_CLIENT_ID" --runtime.env "GOOGLE_CLIENT_SECRET=$${GOOGLE_CLIENT_SECRET:-}"
     env_file: .env
+    environment:
+      # El identificador es público: va dentro del juego. La clave, en .env (scripts/google.sh).
+      GOOGLE_CLIENT_ID: 134371439681-7ofvhh51stut5s3scosporknqf5b66rm.apps.googleusercontent.com
     volumes:
       - ./build:/nakama/data/modules:ro
     ports:
