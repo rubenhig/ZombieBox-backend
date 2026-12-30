@@ -6,6 +6,7 @@ const InitModule: nkruntime.InitModule = function (_ctx, logger, nk, initializer
   initializer.registerRpc("room_create", rpcRoomCreate);
   initializer.registerRpc("room_find", rpcRoomFind);
   initializer.registerRpc("room_list", rpcRoomList);
+  initializer.registerRpc("account_name", rpcAccountName);
   initializer.registerRpc("server_poll", rpcServerPoll);
   initializer.registerRpc("server_ready", rpcServerReady);
   initializer.registerRpc("server_result", rpcServerResult);
@@ -13,7 +14,7 @@ const InitModule: nkruntime.InitModule = function (_ctx, logger, nk, initializer
   initializer.registerBeforeAuthenticateEmail(beforeEmail);
   initializer.registerBeforeAuthenticateDevice(forbid);
   initializer.registerBeforeAuthenticateCustom(forbid);
-  initializer.registerBeforeAuthenticateGoogle(forbid);
+  initializer.registerBeforeAuthenticateGoogle(beforeGoogle);
   initializer.registerBeforeAuthenticateApple(forbid);
   initializer.registerBeforeAuthenticateFacebook(forbid);
   initializer.registerBeforeAuthenticateFacebookInstantGame(forbid);

@@ -17,7 +17,7 @@ Juego ── cuenta, amigos, sala ──> Nakama <── "¿hay algo para mí?" 
   └──────────────── partida, con el pase que le ha dado la sala ───────────────────────┘
 ```
 
-1. Se entra con correo y contraseña. Los nombres son únicos sin distinguir mayúsculas.
+1. Se entra con correo y contraseña, o con Google: el juego abre el navegador y aquí se comprueba con Google. La clave se guarda copiándola y ejecutando `scripts/google.sh`. Los nombres son únicos sin distinguir mayúsculas.
 2. Alguien crea una **sala** y pasa su código de cinco letras. Quien la lleva elige modo, mapa y límites.
 3. Al empezar, la sala reserva un **servidor de partida** libre con la misma versión del juego.
 4. Cuando está listo, cada jugador recibe la dirección y un **pase firmado** con su usuario, su equipo y sus logros. El servidor comprueba la firma, así que nadie entra sin sala ni con el nombre de otro.
@@ -36,7 +36,6 @@ Las estadísticas y los logros solo los escribe el servidor de partida. Lo que e
 
 ## Lo que falta
 
-- Entrar con Google (#10): requiere credenciales de Google Cloud.
 - El correo no se verifica y no se puede recuperar la contraseña: hace falta un servicio de envío.
 - Emparejar con desconocidos (#5).
 - Para abrirlo a internet: HTTPS delante de Nakama.
