@@ -10,7 +10,7 @@ const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Del cliente a la sala.
 const OP_SETTINGS = 1, OP_TEAM = 2, OP_CHAT = 3, OP_START = 4, OP_INVITE = 5, OP_KICK = 6;
 // De la sala al cliente.
-const OP_STATE = 10, OP_CHATTED = 11, OP_GO = 12, OP_NOTICE = 13;
+const OP_STATE = 10, OP_CHATTED = 11, OP_GO = 12, OP_NOTICE = 13, OP_KICKED = 14;
 const INVITE_CODE = 100;
 
 interface Member {
@@ -135,6 +135,7 @@ function receive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime
     const target = s.members.filter(function (m) { return m.presence.userId === data.user; })[0];
     if (!target) return;
     s.banned.push(target.presence.userId);
+    dispatcher.broadcastMessage(OP_KICKED, JSON.stringify({ text: "Te han echado de la sala." }), [target.presence]);
     dispatcher.matchKick([target.presence]);
   } else if (op === OP_START && leads && s.phase === "lobby") start(logger, nk, dispatcher, s, from);
 }
@@ -169,7 +170,7 @@ function sendTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, dispatcher: n
       user: p.userId, name: p.username, room: s.match, team: member && MODES[s.settings.mode].teams ? member.team : 0,
       achievements: Object.keys(profiles[p.userId].achievements), expires: now() + TICKET_SECONDS,
     });
-    dispatcher.broadcastMessage(OP_GO, JSON.stringify({ address: server.address, port: server.port, ticket: ticket }), [p]);
+    dispatcher.broadcastMessage(OP_GO, JSON.stringify({ address: server.address, port: server.port, ticket: ticket, match: s.match }), [p]);
   });
 }
 

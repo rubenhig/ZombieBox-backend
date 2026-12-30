@@ -100,6 +100,7 @@ function rpcServerResult(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   if (!found || !server || !server.job || server.job.match !== data.match) return fail("Esa partida no es de este servidor.", nkruntime.Codes.FAILED_PRECONDITION);
   const job = server.job;
   server.job = null;
+  server.seen = 0; // va a apagarse: no hay que contar con él hasta que vuelva a preguntar
   if (!writeServer(nk, data.id, server, found.version)) return fail("Repite el envío.", nkruntime.Codes.ABORTED);
   saveResults(logger, nk, job, data.players || []);
   try {

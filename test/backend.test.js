@@ -116,6 +116,7 @@ test("sala: entrar, ajustes, chat, invitar y echar", async () => {
 
   await ana.send(OP.KICK, { user: leo.id });
   await ana.got(OP.STATE, (s) => s.members.length === 1);
+  await leo.got(14);
   await reasonOf(leo.enter(id, code));
   await eva.enter(id, code);
   ana.leave();
@@ -172,6 +173,11 @@ test("partida: servidor, pases, resultados y vuelta a la sala", async () => {
   assert.strictEqual(stats[eva.id].kills, 1);
   const board = await ana.client.listLeaderboardRecords(ana.session, "wins");
   assert.ok(board.records.some((r) => r.owner_id === leo.id && Number(r.score) === 1));
+
+  // Hasta que el servidor no vuelve a preguntar, no se cuenta con él.
+  ana.inbox.length = 0;
+  await ana.send(OP.START);
+  await ana.got(OP.NOTICE);
 
   // Otra partida, y el servidor muere: al volver a arrancar se da por perdida.
   await poll();
