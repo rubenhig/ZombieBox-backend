@@ -10,6 +10,17 @@ scripts/test.sh         # lo prueba todo en un backend aparte, y lo borra
 
 `.env` no se sube a git. `HTTP_KEY` y `TICKET_SECRET` son las dos claves que necesitan también los servidores de partida.
 
+## En un VPS
+
+Backend y salas juntos, aunque el VPS tenga otros proyectos. Allí solo hacen falta los dos `docker-compose*.yml`, `build/index.js`, un `.env` propio con `PORT` y `PUBLIC_ADDRESS`, y la imagen de `ZombieBox/docker/Dockerfile` (ver `docker-compose.vps.yml`):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --wait
+ssh -N -L 17350:127.0.0.1:7350 <vps>    # sin HTTPS se entra por aquí: --backend http://127.0.0.1:17350
+```
+
+Para mudarlo se copia la base de datos: `docker compose exec -T postgres pg_dump -U nakama nakama`.
+
 ## Cómo funciona
 
 ```
