@@ -12,7 +12,7 @@ scripts/test.sh         # lo prueba todo en un backend aparte, y lo borra
 
 ## En un VPS
 
-Backend y salas juntos, aunque el VPS tenga otros proyectos. Allí solo hacen falta los dos `docker-compose*.yml`, `build/index.js`, un `.env` propio con `PORT`, `PUBLIC_ADDRESS` y `WEB_NETWORK`, y la imagen de `ZombieBox/docker/Dockerfile` (ver `docker-compose.vps.yml`):
+Backend y salas juntos, aunque el VPS tenga otros proyectos. Allí solo hacen falta los dos `docker-compose*.yml`, `build/index.js`, un `.env` propio con `PORT`, `PUBLIC_ADDRESS` y `WEB_NETWORK`, y `scripts/update-rooms.sh`, que pone y actualiza los servidores de partidas con cada versión publicada del juego (explica cómo instalarlo):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --wait
