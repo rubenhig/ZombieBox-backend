@@ -4,13 +4,28 @@
 #      scripts/google.sh vps    en /opt/zombiebox del servidor con ese nombre de SSH
 set -euo pipefail
 cd "$(dirname "$0")/.."
+client="$(sed -n 's/^ *GOOGLE_CLIENT_ID: //p' docker-compose.yml)"
+# Con un código inventado, Google se queja de la clave si no es la de este cliente, y si lo es, del código.
+valid() {
+  local answer
+  answer="$(printf '%s' "$1" | curl -sS -m 15 https://oauth2.googleapis.com/token -d grant_type=authorization_code \
+    --data-urlencode "code=4/0AfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFA" \
+    -d redirect_uri=http://127.0.0.1:50000 -d "client_id=$client" --data-urlencode client_secret@-)"
+  case "$answer" in *invalid_grant*) return 0 ;; *) return 1 ;; esac
+}
 echo "Copia ahora la clave de Google (empieza por GOCSPX-). Espero minuto y medio."
+secret=""; tried=""
 for _ in $(seq 1 90); do
-  secret="$(pbpaste | tr -d '[:space:]')"
-  case "$secret" in GOCSPX-*) break ;; esac
-  secret=""; sleep 1
+  copied="$(pbpaste | tr -d '[:space:]')"
+  case "$copied" in GOCSPX-*)
+    if [ "$copied" != "$tried" ]; then
+      if valid "$copied"; then secret="$copied"; break; fi
+      tried="$copied"; echo "Google dice que la clave copiada no es la del cliente Zombie Box. Sigo esperando otra."
+    fi ;;
+  esac
+  sleep 1
 done
-[ -n "$secret" ] || { echo "No la has copiado. Vuelve a ejecutarlo cuando la tengas a mano."; exit 1; }
+[ -n "$secret" ] || { echo "No he recibido una clave que valga, y no he cambiado nada. Vuelve a ejecutarlo."; exit 1; }
 # La clave va por la entrada, nunca como argumento: los argumentos los ve cualquier proceso.
 save='set -euo pipefail; umask 077; IFS= read -r secret
 others="$(grep -v "^GOOGLE_CLIENT_SECRET=" .env)"
