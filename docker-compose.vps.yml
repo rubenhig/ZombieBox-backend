@@ -1,0 +1,45 @@
+# Backend y salas juntos en un VPS que comparte con otros proyectos. Se añade al de siempre:
+#   docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --wait
+# Además de los secretos, .env necesita:
+#   PORT=127.0.0.1:7350   Nakama no se abre a internet sin HTTPS: se entra por un túnel SSH
+#   PUBLIC_ADDRESS        la dirección de este VPS, vista por los jugadores
+# La imagen zombiebox-server se construye en otro ordenador (ZombieBox/docker/Dockerfile).
+# Con poca prioridad de CPU: si otro proyecto la necesita, va primero.
+x-logs: &logs
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    mem_limit: 384m
+    cpu_shares: 512
+    logging: *logs
+
+  nakama:
+    mem_limit: 512m
+    cpu_shares: 512
+    logging: *logs
+
+  rooms:
+    image: zombiebox-server:vps
+    pull_policy: never
+    depends_on:
+      nakama:
+        condition: service_healthy
+    # Forma parte del nombre de cada servidor: tiene que ser siempre el mismo.
+    hostname: rooms
+    entrypoint: ["tools/host.sh", "2", "7800"]
+    init: true
+    environment:
+      GODOT: /usr/local/bin/godot
+      HTTP_KEY: ${HTTP_KEY:?falta}
+      TICKET_SECRET: ${TICKET_SECRET:?falta}
+      BACKEND: http://nakama:7350
+      PUBLIC_ADDRESS: ${PUBLIC_ADDRESS:?falta}
+    ports:
+      - "7800-7801:7800-7801/udp"
+    mem_limit: 1g
+    cpus: 0.8
+    cpu_shares: 512
+    logging: *logs
+    restart: unless-stopped
