@@ -4,7 +4,7 @@
 #   PORT=127.0.0.1:7350   a internet solo sale por el nginx, con HTTPS
 #   WEB_NETWORK           la red de Docker de ese nginx
 #   PUBLIC_ADDRESS        la dirección de este VPS, vista por los jugadores
-# La imagen zombiebox-server se construye en otro ordenador (ZombieBox/docker/Dockerfile).
+# La imagen zombiebox-server la publica cada versión del juego, y la pone scripts/update-rooms.sh.
 # Con poca prioridad de CPU: si otro proyecto la necesita, va primero.
 x-logs: &logs
   driver: json-file
@@ -33,7 +33,7 @@ services:
     logging: *logs
 
   rooms:
-    image: zombiebox-server:vps
+    image: zombiebox-server:${ROOMS_VERSION:-vps}
     pull_policy: never
     depends_on:
       nakama:
