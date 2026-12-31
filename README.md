@@ -12,12 +12,13 @@ scripts/test.sh         # lo prueba todo en un backend aparte, y lo borra
 
 ## En un VPS
 
-Backend y salas juntos, aunque el VPS tenga otros proyectos. Allí solo hacen falta los dos `docker-compose*.yml`, `build/index.js`, un `.env` propio con `PORT` y `PUBLIC_ADDRESS`, y la imagen de `ZombieBox/docker/Dockerfile` (ver `docker-compose.vps.yml`):
+Backend y salas juntos, aunque el VPS tenga otros proyectos. Allí solo hacen falta los dos `docker-compose*.yml`, `build/index.js`, un `.env` propio con `PORT`, `PUBLIC_ADDRESS` y `WEB_NETWORK`, y la imagen de `ZombieBox/docker/Dockerfile` (ver `docker-compose.vps.yml`):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --wait
-ssh -N -L 17350:127.0.0.1:7350 <vps>    # sin HTTPS se entra por aquí: --backend http://127.0.0.1:17350
 ```
+
+Nakama solo sale a internet por el nginx del VPS, con HTTPS: hacia `http://zombiebox-nakama:7350`, con las cabeceras `Upgrade` y `Connection` para las salas. Las partidas van directas por UDP, puertos 7800 y 7801.
 
 Para mudarlo se copia la base de datos: `docker compose exec -T postgres pg_dump -U nakama nakama`.
 
@@ -49,6 +50,5 @@ Las estadísticas y los logros solo los escribe el servidor de partida. Lo que e
 
 - El correo no se verifica y no se puede recuperar la contraseña: hace falta un servicio de envío.
 - Emparejar con desconocidos (#5).
-- Para abrirlo a internet: HTTPS delante de Nakama.
 
 **Al programar**, los objetos del estado de una sala se envuelven de nuevo en cada lectura: compara siempre por identificador, nunca con `===`.
