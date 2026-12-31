@@ -1,7 +1,8 @@
 # Backend y salas juntos en un VPS que comparte con otros proyectos. Se añade al de siempre:
 #   docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --wait
 # Además de los secretos, .env necesita:
-#   PORT=127.0.0.1:7350   Nakama no se abre a internet sin HTTPS: se entra por un túnel SSH
+#   PORT=127.0.0.1:7350   a internet solo sale por el nginx, con HTTPS
+#   WEB_NETWORK           la red de Docker de ese nginx
 #   PUBLIC_ADDRESS        la dirección de este VPS, vista por los jugadores
 # La imagen zombiebox-server se construye en otro ordenador (ZombieBox/docker/Dockerfile).
 # Con poca prioridad de CPU: si otro proyecto la necesita, va primero.
@@ -11,11 +12,22 @@ x-logs: &logs
 
 services:
   postgres:
+    # Con nombre propio: en la red del nginx puede haber otro "postgres".
+    networks:
+      default:
+        aliases: [zombiebox-db]
     mem_limit: 384m
     cpu_shares: 512
     logging: *logs
 
   nakama:
+    environment:
+      DB_HOST: zombiebox-db
+    # En la red del nginx que pone el HTTPS, que lo encuentra como zombiebox-nakama.
+    networks:
+      default:
+      web:
+        aliases: [zombiebox-nakama]
     mem_limit: 512m
     cpu_shares: 512
     logging: *logs
@@ -43,3 +55,8 @@ services:
     cpu_shares: 512
     logging: *logs
     restart: unless-stopped
+
+networks:
+  web:
+    external: true
+    name: ${WEB_NETWORK:?falta}

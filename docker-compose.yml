@@ -23,7 +23,7 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        db="nakama:$$POSTGRES_PASSWORD@postgres:5432/nakama"
+        db="nakama:$$POSTGRES_PASSWORD@$${DB_HOST:-postgres}:5432/nakama"
         /nakama/nakama migrate up --database.address "$$db"
         exec /nakama/nakama --name zombiebox --database.address "$$db" \
           --logger.level "$${LOG_LEVEL:-INFO}" \
