@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Guarda la clave de Google que está copiada en el portapapeles y reinicia Nakama. No la enseña.
+# Espera a que copies la clave de Google, la guarda y reinicia Nakama. No la enseña.
 # Uso: scripts/google.sh        en este ordenador
 #      scripts/google.sh vps    en /opt/zombiebox del servidor con ese nombre de SSH
 set -euo pipefail
 cd "$(dirname "$0")/.."
-secret="$(pbpaste | tr -d '[:space:]')"
-case "$secret" in
-  GOCSPX-*) ;;
-  *) echo "Lo copiado no es una clave de Google: empiezan por GOCSPX-"; exit 1 ;;
-esac
+echo "Copia ahora la clave de Google (empieza por GOCSPX-). Espero minuto y medio."
+for _ in $(seq 1 90); do
+  secret="$(pbpaste | tr -d '[:space:]')"
+  case "$secret" in GOCSPX-*) break ;; esac
+  secret=""; sleep 1
+done
+[ -n "$secret" ] || { echo "No la has copiado. Vuelve a ejecutarlo cuando la tengas a mano."; exit 1; }
 # La clave va por la entrada, nunca como argumento: los argumentos los ve cualquier proceso.
 save='set -euo pipefail; umask 077; IFS= read -r secret
 others="$(grep -v "^GOOGLE_CLIENT_SECRET=" .env)"
