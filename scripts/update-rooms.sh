@@ -38,7 +38,8 @@ if [ "$playing" -gt 0 ] && [ -z "${FORCE:-}" ]; then say "la $version espera: ha
 
 sed -i '/^ROOMS_VERSION=/d' .env
 echo "ROOMS_VERSION=$version" >> .env
-compose up -d rooms 2>&1 | tail -1
+# Solo los servidores: .env ha cambiado y, sin --no-deps, se reiniciaría Nakama y echaría a la gente de las salas.
+compose up -d --no-deps rooms 2>&1 | tail -1
 say "servidores en la $version"
 # Se queda la anterior, por si hay que volver.
 docker images --format '{{.Repository}}:{{.Tag}}' zombiebox-server | tail -n +3 | xargs -r docker rmi >/dev/null 2>&1 || true
