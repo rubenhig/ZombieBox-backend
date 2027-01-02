@@ -11,13 +11,13 @@ interface ModeRules {
   score: number[];
 }
 
-const VERSUS_MAPS = ["warehouse", "market", "offices", "patio", "corridors", "crossing"];
+const VERSUS_MAPS = ["warehouse", "market", "offices", "street", "station", "patio", "corridors", "crossing"];
 
 const MODES: { [id: string]: ModeRules } = {
   "deathmatch": { teams: false, maxPlayers: 8, maps: VERSUS_MAPS, score: [5, 50, 15] },
   "teams": { teams: true, maxPlayers: 8, maps: VERSUS_MAPS, score: [5, 100, 25] },
   "capture-flag": { teams: true, maxPlayers: 8, maps: VERSUS_MAPS, score: [1, 10, 3] },
-  "domination": { teams: true, maxPlayers: 8, maps: VERSUS_MAPS, score: [50, 300, 100] },
+  "domination": { teams: true, maxPlayers: 8, maps: VERSUS_MAPS, score: [50, 300, 200] },
   "kill-confirmed": { teams: true, maxPlayers: 8, maps: VERSUS_MAPS, score: [5, 100, 20] },
   "last-standing": { teams: false, maxPlayers: 8, maps: VERSUS_MAPS, score: [1, 10, 3] },
   "zombies": { teams: false, maxPlayers: 4, maps: ["laboratory"], score: [0, 0, 0] },
